@@ -3,6 +3,7 @@ import { CheckCircle2, Download, FileSearch, FlaskConical, History, Trash2, Uplo
 import { useTranslation } from 'react-i18next'
 import { ApiErrorView } from '@/components/common/ApiErrorView'
 import { DataSourceBanner } from '@/components/common/DataGate'
+import { LiveDataPanel } from '@/components/common/LiveDataPanel'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Section } from '@/components/common/Section'
 import { LoadingState } from '@/components/common/StateViews'
@@ -380,7 +381,11 @@ function HistoryTable() {
                 </Td>
                 <Td>
                   <span className={cn('rounded-md px-2 py-0.5 text-xs font-bold', d.source_type === 'synthetic' ? 'bg-amber-500 text-white' : 'bg-slate-700 text-white')}>
-                    {d.source_type === 'synthetic' ? t('dataSource.synthetic') : t('dataSource.observed')}
+                    {d.source_type === 'synthetic'
+                      ? t('dataSource.synthetic')
+                      : d.source_type === 'government'
+                        ? t('dataSource.government')
+                        : t('dataSource.observed')}
                   </span>
                 </Td>
                 <Td className={num}>{formatNumber(d.row_count, 0)}</Td>
@@ -427,6 +432,7 @@ export function DataManagementPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader navKey="dataManagement" />
+      <LiveDataPanel />
       <UploadForm />
       <div className="grid gap-6 xl:grid-cols-3">
         <div className="xl:col-span-2">

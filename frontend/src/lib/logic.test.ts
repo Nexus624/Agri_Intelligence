@@ -29,7 +29,7 @@ describe('sell form validation', () => {
   })
 
   it('rejects unknown crop / market identifiers', () => {
-    const { errors } = validateSellForm({ crop: 'mango', quantity: '5', market: 'mumbai' })
+    const { errors } = validateSellForm({ crop: 'rice', quantity: '5', market: 'mumbai' })
     expect(errors.crop).toBeDefined()
     expect(errors.market).toBeDefined()
   })
@@ -74,7 +74,7 @@ describe('preferences (device storage)', () => {
     expect(loadPreferences()).toEqual({ crops: [], usualQuantity: undefined, homeMarket: undefined })
     savePreferences({ crops: ['tomato'], usualQuantity: 20, homeMarket: 'hubballi' })
     expect(loadPreferences()).toEqual({ crops: ['tomato'], usualQuantity: 20, homeMarket: 'hubballi' })
-    window.localStorage.setItem('agri-intelligence.farmer-preferences', '{"crops":["mango"],"usualQuantity":-3}')
+    window.localStorage.setItem('agri-intelligence.farmer-preferences', '{"crops":["rice"],"usualQuantity":-3}')
     expect(loadPreferences().crops).toEqual([])
     window.localStorage.setItem('agri-intelligence.farmer-preferences', 'not json')
     expect(loadPreferences().crops).toEqual([])

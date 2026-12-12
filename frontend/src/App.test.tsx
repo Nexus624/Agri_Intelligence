@@ -52,7 +52,9 @@ function withData() {
   vi.spyOn(api, 'compare').mockImplementation(never)
 }
 
-const switchTo = (label: 'English' | 'ಕನ್ನಡ') => fireEvent.click(screen.getAllByRole('button', { name: label })[0])
+/** The header language control is a native select with an accessible "Choose language" label. */
+const switchTo = (lang: 'en' | 'kn') =>
+  fireEvent.change(screen.getAllByRole('combobox')[0], { target: { value: lang } })
 
 beforeEach(() => {
   vi.spyOn(api, 'health').mockResolvedValue(healthy)
@@ -63,10 +65,10 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks())
 
 describe('navigation', () => {
-  it('lists all 12 sections with working links', async () => {
+  it('lists all 13 sections with working links', async () => {
     renderAt('/')
     const nav = screen.getAllByRole('navigation', { name: en.nav.groups.main })[0]
-    expect(NAV_ITEMS).toHaveLength(12)
+    expect(NAV_ITEMS).toHaveLength(13)
     for (const item of NAV_ITEMS) {
       expect(within(nav).getByRole('link', { name: en.nav.items[item.key].label })).toHaveAttribute('href', item.path)
     }
@@ -98,15 +100,15 @@ describe('language switcher', () => {
   it('switches the whole interface instantly and persists the choice', async () => {
     renderAt('/')
     expect(screen.getByRole('heading', { level: 1, name: en.home.hero.greeting })).toBeInTheDocument()
-    await act(async () => switchTo('ಕನ್ನಡ'))
+    await act(async () => switchTo('kn'))
     expect(screen.getByRole('heading', { level: 1, name: kn.home.hero.greeting })).toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: kn.nav.items.alerts.label }).length).toBeGreaterThan(0)
     expect(screen.getByRole('button', { name: new RegExp(kn.sellForm.submit) })).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: 'ಕನ್ನಡ' })[0]).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getAllByRole('combobox')[0]).toHaveValue('kn')
     expect(document.documentElement.lang).toBe('kn')
     expect(window.localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('kn')
     expect(detectInitialLanguage()).toBe('kn')
-    await act(async () => switchTo('English'))
+    await act(async () => switchTo('en'))
     expect(screen.getByRole('heading', { level: 1, name: en.home.hero.greeting })).toBeInTheDocument()
   })
 })
@@ -120,7 +122,7 @@ describe('Find Best Market form', () => {
     expect(screen.getByText(en.validation.marketRequired)).toBeInTheDocument()
     expect(screen.getByLabelText(en.sellForm.crop)).toHaveAttribute('aria-invalid', 'true')
 
-    await act(async () => switchTo('ಕನ್ನಡ'))
+    await act(async () => switchTo('kn'))
     expect(screen.getByText(kn.validation.cropRequired)).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText(kn.sellForm.quantity), { target: { value: '0' } })
     fireEvent.click(screen.getByRole('button', { name: new RegExp(kn.sellForm.submit) }))
@@ -241,7 +243,7 @@ describe('backend health', () => {
     expect(await screen.findByText('0.2.0')).toBeInTheDocument()
     expect(screen.getByText(en.health.deps.database)).toBeInTheDocument()
     expect(screen.getByText('Local SQLite file connected')).toBeInTheDocument()
-    await act(async () => switchTo('ಕನ್ನಡ'))
+    await act(async () => switchTo('kn'))
     expect(screen.getByText(kn.health.deps.database)).toBeInTheDocument()
   })
 
@@ -258,7 +260,7 @@ describe('backend health', () => {
     renderAt('/settings')
     expect(await screen.findByText(en.health.unreachable)).toBeInTheDocument()
     expect(screen.getAllByText(en.status.apiOffline).length).toBeGreaterThan(0)
-    await act(async () => switchTo('ಕನ್ನಡ'))
+    await act(async () => switchTo('kn'))
     expect(screen.getByText(kn.health.unreachable)).toBeInTheDocument()
   })
 })

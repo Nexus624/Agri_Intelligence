@@ -8,9 +8,12 @@ it ingests historical market records, forecasts prices with measured accuracy, d
 shortage, ranks markets by **net revenue after transport**, and runs what-if scenarios. Observed,
 forecast, simulated and synthetic values are always labelled.
 
-Scope: **Tomato, Onion** × **Hubballi, Bengaluru, Belagavi** markets (plus 7 nearby towns as selling
-origins). Units: **₹ / quintal**, **quintals**. Interface in **English and ಕನ್ನಡ**, with a simple
-**Farmer view** and an **Advanced view**.
+Scope: **39 crops** (23 vegetables, 16 fruits) × **Hubballi, Bengaluru, Belagavi** markets (plus 7
+nearby towns as selling origins). Units: **₹ / quintal**, **quintals**. Interface in **English,
+ಕನ್ನಡ, हिन्दी, తెలుగు, मराठी, தமிழ் and മലയാളം**, with a simple **Farmer view** and an **Advanced view**.
+
+Market prices can come from an automatic, free government feed (AGMARKNET via Data.gov.in, needs an
+API key) or from CSV uploads — at the same time, never mixed silently.
 
 ---
 
@@ -28,8 +31,25 @@ Also: Market Prices (history, arrivals, latest records), Reports (print / PDF, C
 (volatility, seasonality, price-vs-arrival scatter, model comparison, regional market map), Settings
 (all assumptions are stored server-side and used by every calculation), My Crops (saved on the device).
 
-**Not implemented (optional items):** live Agmarknet / eNAM connection (use the CSV workflow instead),
-weather / rainfall indicators, a redistribution planner. Nothing in the UI pretends otherwise.
+| 6 | Automatic government prices | Free Data.gov.in (AGMARKNET) API → validated, normalised, deduplicated into one *government* dataset, refreshed every 12 h while the server runs (configurable). Prices only; arrival quantities need the optional CEDA token. Shown as *Latest Available Market Data* with the real record date. Unconfigured → the app says so, never fakes a price. | Data Management |
+| 7 | Seven languages | English, Kannada, Hindi, Telugu, Marathi, Tamil, Malayalam; header selector, instant switch, saved on the device, English fallback. | Everywhere |
+| 8 | Farmer help | Plain explanations of modal/min/max price, arrivals, volatility, surplus, shortage, net profit and why markets differ. | Help & Meanings |
+| 9 | Assistant chat | Rule-based answers from the loaded data (price, arrivals, forecast, best market, supply status). No paid AI, never invents a number. | Home |
+| 10 | Share card | Downloads a clean 1080×1350 PNG of the latest prices. Nothing is posted to social networks. | Market Prices |
+
+**Not implemented (optional items):** weather / rainfall indicators, a redistribution planner, direct
+social-network publishing. Nothing in the UI pretends otherwise.
+
+### Automatic data sources (verified behaviour)
+
+| Source | What it gives | Needs | Tested here |
+|--------|---------------|-------|-------------|
+| Data.gov.in resource `9ef84268-d588-465a-a308-a864a43d0070` (AGMARKNET) | State, district, market, commodity, variety, date, min / max / modal price | Free `DATA_GOV_API_KEY` | No — no key available; the unconfigured path is tested |
+| CEDA Agmarknet API (`/agmarknet/prices`, `/agmarknet/quantities`) | Arrival quantities (optional) | `CEDA_API_TOKEN` granted to your account | No — schema must be verified with a real token |
+
+The source publishes once a day. The app never calls it a live ticker and never fills a missing
+arrival with a guess. If the fixed API returns nothing, stored records stay in place with a freshness
+warning.
 
 ---
 
@@ -53,7 +73,9 @@ React 19 + TS (Vite)  ──Axios──▶  FastAPI  ──▶  services (pandas
 `POST /datasets` · `POST /datasets/synthetic` · `GET|DELETE /datasets/{id}` · `POST /datasets/{id}/activate` ·
 `GET /datasets/{id}/cleaned.csv` · `GET /markets/prices` · `GET /markets/history` · `GET /forecasts` ·
 `GET /forecasts/compare` · `GET /intelligence` · `POST /recommendations` · `POST /simulations` ·
-`GET /analytics` · `GET /reports/summary(.csv)` · `GET|PUT|DELETE /settings`. Interactive docs at `/docs`.
+`GET /analytics` · `GET /reports/summary(.csv)` · `GET /market-data/status` · `GET /market-data/providers` ·
+`POST /market-data/refresh` · `DELETE /market-data/government-data` · `POST /assistant/ask` ·
+`GET|PUT|DELETE /settings`. Interactive docs at `/docs`.
 
 ### Repository layout
 
@@ -127,6 +149,11 @@ data (`frontend/src/test/fixtures/`).
 | backend | `APP_ENV`, `LOG_LEVEL` | Environment name, log level |
 | backend | `CORS_ORIGINS` | Comma-separated browser origins allowed to call the API |
 | backend | `MIN_HISTORY_DAYS`, `BACKTEST_WINDOWS` | Forecast settings |
+| backend | `DATA_GOV_API_KEY` | **Secret.** Free key from data.gov.in. Empty = automatic prices off, CSV only |
+| backend | `CEDA_API_TOKEN`, `CEDA_BASE_URL` | Optional arrival quantities (only if your CEDA account has access) |
+| backend | `MARKET_SYNC_ENABLED`, `MARKET_SYNC_INTERVAL_HOURS` | Scheduled sync on/off and how often (default every 12 h) |
+| backend | `MARKET_SYNC_PAGE_LIMIT`, `MARKET_SYNC_MAX_PAGES`, `MARKET_SYNC_TIMEOUT_SECONDS` | Pagination and timeout for the government API |
+| backend | `SYNC_ADMIN_TOKEN` | Optional secret for `POST /market-data/refresh` (`X-Sync-Token` header) |
 | frontend | `VITE_API_BASE_URL` | Backend URL including `/api/v1` (public) |
 
 ## Deployment
@@ -135,6 +162,25 @@ data (`frontend/src/test/fixtures/`).
 * **Frontend → Vercel:** root directory `frontend`; set `VITE_API_BASE_URL=https://<service>.onrender.com/api/v1`.
 
 ---
+
+## Automatic synchronisation
+
+At start-up the backend reads `DATA_GOV_API_KEY`. When it is set, a background task fetches Karnataka
+rows from the Data.gov.in AGMARKNET resource, normalises them (₹/quintal, aliases, dates), keeps one
+record per crop × market × day (several varieties are averaged and the run says so), and upserts them
+into the single `government` dataset. Every attempt is logged in `sync_runs` and shown in Data
+Management. If nothing new is published, the existing records stay and the panel shows their real
+date. A CSV dataset is never overwritten; activate it in Data Management to analyse it instead.
+
+## Adding a crop or a language
+
+* **Crop:** add a `Crop(...)` line in `backend/app/core/catalog.py` (id, English name, category,
+aliases, shelf life) and the id + category in `frontend/src/config/catalog.ts`, then add `crops.<id>`
+to every file in `frontend/src/locales/`. No component changes are needed. Crop names from AGMARKNET
+exports are matched through the aliases.
+* **Language:** add the locale file, import it in `frontend/src/i18n/index.ts`, add the code to
+`SUPPORTED_LANGUAGES` and `LANGUAGE_NAMES`, and add `language.<code>` to the other files. Missing keys
+fall back to English.
 
 ## Data-integrity rules
 

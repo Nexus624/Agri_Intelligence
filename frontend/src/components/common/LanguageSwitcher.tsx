@@ -1,6 +1,6 @@
-import { Languages } from 'lucide-react'
+import { ChevronDown, Languages } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { SUPPORTED_LANGUAGES, setLanguage, type Language } from '@/i18n'
+import { LANGUAGE_NAMES, SUPPORTED_LANGUAGES, setLanguage, type Language } from '@/i18n'
 import { cn } from '@/lib/utils'
 
 interface LanguageSwitcherProps {
@@ -10,47 +10,42 @@ interface LanguageSwitcherProps {
 }
 
 /**
- * English ⇄ ಕನ್ನಡ segmented switch. Each language name is always written in its own
- * script so a farmer can find their language whatever language is active.
+ * Language selector for all seven supported languages. Each name is written in its own script.
+ * Switching is instant (no reload) and the choice is remembered on this device.
  */
 export function LanguageSwitcher({ tone = 'dark', size = 'sm', className }: LanguageSwitcherProps) {
   const { t, i18n } = useTranslation()
-  const current = i18n.language as Language
+  const current = (i18n.resolvedLanguage ?? i18n.language) as Language
 
   return (
-    <div
-      role="group"
-      aria-label={t('language.switcherLabel')}
+    <label
       className={cn(
-        'inline-flex items-center gap-1 rounded-full p-1',
-        tone === 'dark' ? 'glass-dark border' : 'bg-muted border',
+        'inline-flex items-center gap-1 rounded-full border p-1',
+        tone === 'dark' ? 'glass-dark text-white' : 'bg-muted text-card-foreground',
         className,
       )}
     >
-      {size === 'lg' && <Languages className="text-muted-foreground mx-2 size-5" aria-hidden />}
-      {SUPPORTED_LANGUAGES.map((lng) => {
-        const active = current === lng
-        return (
-          <button
-            key={lng}
-            type="button"
-            lang={lng}
-            aria-pressed={active}
-            onClick={() => void setLanguage(lng)}
-            className={cn(
-              'rounded-full font-semibold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/60',
-              size === 'lg' ? 'min-h-11 px-5 text-base' : 'min-h-9 px-3.5 text-sm',
-              active
-                ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-sm'
-                : tone === 'dark'
-                  ? 'text-white/85 hover:bg-white/10 hover:text-white'
-                  : 'text-card-foreground hover:bg-white',
-            )}
-          >
-            {t(`language.${lng}`)}
-          </button>
-        )
-      })}
-    </div>
+      <Languages className={cn('ml-2 shrink-0', size === 'lg' ? 'size-5' : 'size-4')} aria-hidden />
+      <span className="sr-only">{t('language.switcherLabel')}</span>
+      <span className="relative inline-flex items-center">
+        <select
+          value={current}
+          onChange={(e) => void setLanguage(e.target.value as Language)}
+          aria-label={t('language.switcherLabel')}
+          className={cn(
+            'cursor-pointer appearance-none rounded-full bg-transparent py-1 pr-7 pl-2 font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/60',
+            size === 'lg' ? 'min-h-11 text-base' : 'min-h-9 text-sm',
+            tone === 'dark' ? 'text-white' : 'text-card-foreground',
+          )}
+        >
+          {SUPPORTED_LANGUAGES.map((lng) => (
+            <option key={lng} value={lng} lang={lng} className="text-slate-900">
+              {LANGUAGE_NAMES[lng]}
+            </option>
+          ))}
+        </select>
+        <ChevronDown className="pointer-events-none absolute right-2 size-4 opacity-80" aria-hidden />
+      </span>
+    </label>
   )
 }

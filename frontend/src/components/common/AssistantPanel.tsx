@@ -1,8 +1,12 @@
-import { Lightbulb, Sparkles } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { Bot, Lightbulb, Send, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { CropIcon } from '@/components/common/CropIcon'
 import type { CropId } from '@/config/catalog'
-import type { IntelligenceRow } from '@/types/analytics'
+import { api, describeError } from '@/lib/api'
+import type { AssistantReply, IntelligenceRow } from '@/types/analytics'
 import { FarmerAvatar } from './Illustrations'
 
 /** Plain-language insights computed from the supply-demand results (rule-based, no external AI). */
@@ -29,13 +33,66 @@ export function useInsights(rows: IntelligenceRow[] | null | undefined, crop: Cr
   return out.slice(0, 4)
 }
 
+interface ChatMessage {
+  role: 'user' | 'bot'
+  text: string
+  facts?: { label: string; value: string }[]
+  provenance?: AssistantReply['provenance']
+  disclaimer?: string
+}
+
 /**
- * "Your Farm Intelligence Assistant": shows insights calculated by this app's backend
- * from the active dataset, plus general tips. It does NOT use any external generative-AI service.
+ * "Your Farm Intelligence Assistant": rule-based answers calculated by this app's backend from the
+ * active dataset. It does NOT use any external generative-AI service and never invents prices.
  */
-export function AssistantPanel({ insights, loading }: { insights?: string[]; loading?: boolean }) {
+export function AssistantPanel({
+  insights,
+  loading,
+  crop,
+}: {
+  insights?: string[]
+  loading?: boolean
+  crop?: CropId
+}) {
   const { t } = useTranslation()
+  // Keys from the backend are dynamic, so they bypass the literal key type.
+  const tx = t as unknown as (key: string, params?: Record<string, string | number>) => string
   const tips = t('assistant.tips', { returnObjects: true }) as string[]
+  const suggestions = t('chatbot.suggestions', { returnObjects: true }) as string[]
+  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const ask = async (question: string) => {
+    const clean = question.trim()
+    if (!clean || busy) return
+    setMessages((m) => [...m, { role: 'user', text: clean }])
+    setText('')
+    setBusy(true)
+    try {
+      const reply = await api.ask({ question: clean, commodity: crop })
+      setMessages((m) => [
+        ...m,
+        {
+          role: 'bot',
+          text: tx(reply.answer.key, reply.answer.params ?? {}),
+          facts: reply.facts,
+          provenance: reply.provenance,
+          disclaimer: reply.disclaimer,
+        },
+      ])
+    } catch (e) {
+      setMessages((m) => [...m, { role: 'bot', text: describeError(e).serverMessage ?? t('errors.unknown') }])
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault()
+    void ask(text)
+  }
+
   return (
     <Card className="h-full overflow-hidden">
       <CardContent className="flex h-full flex-col gap-4">
@@ -46,6 +103,82 @@ export function AssistantPanel({ insights, loading }: { insights?: string[]; loa
             <p className="text-muted-foreground text-sm">{t('assistant.subtitle')}</p>
           </div>
         </div>
+
+        <div>
+          <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">
+            <Bot className="text-primary size-4" aria-hidden /> {t('chatbot.title')}
+          </h3>
+          <div className="flex max-h-72 flex-col gap-2 overflow-y-auto rounded-2xl border bg-white/70 p-3">
+            {messages.length === 0 && (
+              <p className="text-muted-foreground flex items-center gap-2 text-sm">
+                <CropIcon crop={crop ?? 'tomato'} className="size-6" /> {t('chatbot.intro')}
+              </p>
+            )}
+            {messages.map((m, i) => (
+              <div
+                key={`${m.role}-${i}`}
+                className={
+                  m.role === 'user'
+                    ? 'self-end rounded-2xl rounded-br-sm bg-primary px-3 py-2 text-sm text-white'
+                    : 'self-start rounded-2xl rounded-bl-sm bg-secondary px-3 py-2 text-sm text-secondary-foreground'
+                }
+              >
+                <p>{m.text}</p>
+                {m.provenance === 'forecast' && (
+                  <span className="mt-1 inline-block rounded-full bg-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+                    {t('provenance.forecast.label')}
+                  </span>
+                )}
+                {m.facts && m.facts.length > 0 && (
+                  <dl className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs opacity-90">
+                    {m.facts.map((f) => (
+                      <div key={f.label} className="flex gap-1">
+                        <dt>{tx(f.label)}:</dt>
+                        <dd className="font-semibold">{f.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {m.disclaimer && <p className="mt-1 text-[11px] italic opacity-80">{tx(m.disclaimer)}</p>}
+              </div>
+            ))}
+            {busy && <p className="text-muted-foreground text-sm">{t('chatbot.thinking')}</p>}
+          </div>
+
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {suggestions.map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => void ask(s)}
+                disabled={busy}
+                className="rounded-full border bg-white/80 px-2.5 py-1 text-xs font-medium hover:border-primary/50 disabled:opacity-60"
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+
+          <form onSubmit={onSubmit} className="mt-2 flex gap-2">
+            <Input
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={t('chatbot.placeholder')}
+              aria-label={t('chatbot.placeholder')}
+              maxLength={500}
+            />
+            <button
+              type="submit"
+              disabled={busy || !text.trim()}
+              aria-label={t('chatbot.send')}
+              className="bg-primary text-primary-foreground inline-flex size-10 shrink-0 items-center justify-center rounded-xl disabled:opacity-50"
+            >
+              <Send className="size-4" aria-hidden />
+            </button>
+          </form>
+          <p className="text-muted-foreground mt-2 text-xs">{t('chatbot.privacy')}</p>
+        </div>
+
         {insights && insights.length ? (
           <div>
             <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">
@@ -53,14 +186,16 @@ export function AssistantPanel({ insights, loading }: { insights?: string[]; loa
             </h3>
             <ul className="flex flex-col gap-2">
               {insights.map((s) => (
-                <li key={s} className="bg-secondary text-secondary-foreground rounded-2xl rounded-tl-sm p-3 text-base">
+                <li key={s} className="rounded-2xl rounded-tl-sm bg-secondary p-3 text-sm text-secondary-foreground">
                   {s}
                 </li>
               ))}
             </ul>
           </div>
         ) : (
-          <div className="bg-secondary text-secondary-foreground rounded-2xl rounded-tl-sm p-4 text-base">{loading ? t('common.calculating') : t('assistant.noData')}</div>
+          <div className="rounded-2xl rounded-tl-sm bg-secondary p-4 text-sm text-secondary-foreground">
+            {loading ? t('common.calculating') : t('assistant.noData')}
+          </div>
         )}
         <div>
           <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">

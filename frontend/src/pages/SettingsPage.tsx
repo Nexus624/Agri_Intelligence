@@ -10,7 +10,8 @@ import { Section } from '@/components/common/Section'
 import { SystemStatusCard } from '@/components/common/SystemStatusCard'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { CROP_IDS, MARKET_IDS } from '@/config/catalog'
+import { CROP_IDS, MARKET_IDS, type CropId } from '@/config/catalog'
+import { NativeSelect } from '@/components/ui/native-select'
 import { env } from '@/config/env'
 import { useDatasets } from '@/context/DatasetContext'
 import { useApiQuery } from '@/hooks/useApiQuery'
@@ -60,6 +61,7 @@ function AssumptionsForm({ initial }: { initial: Assumptions }) {
   const { t } = useTranslation()
   const { refresh } = useDatasets()
   const [a, setA] = useState<Assumptions>(initial)
+  const [demandCrop, setDemandCrop] = useState<CropId>('tomato')
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<ApiErrorInfo | null>(null)
@@ -103,28 +105,41 @@ function AssumptionsForm({ initial }: { initial: Assumptions }) {
           {MARKET_IDS.map((m) => (
             <NumField key={m} id={`s-st-${m}`} label={t(`markets.${m}`)} value={a.markets[m].storage_capacity_qtl} onChange={(v) => update((d) => void (d.markets[m].storage_capacity_qtl = v ?? Number.NaN))} />
           ))}
-          <div className="mt-2 font-bold">{t('settings.shelfTitle')}</div>
-          {CROP_IDS.map((c) => (
-            <NumField key={c} id={`s-sh-${c}`} step="1" label={t(`crops.${c}`)} value={a.crops[c].shelf_life_days} onChange={(v) => update((d) => void (d.crops[c].shelf_life_days = v ?? Number.NaN))} />
-          ))}
+          <details className="mt-2 rounded-xl border bg-white/70 p-3">
+            <summary className="cursor-pointer font-bold">{t('settings.shelfTitle')}</summary>
+            <p className="text-muted-foreground mt-1 text-xs">{t('settings.shelfHint')}</p>
+            <div className="mt-2 grid gap-3 sm:grid-cols-2">
+              {CROP_IDS.map((c) => (
+                <NumField key={c} id={`s-sh-${c}`} step="1" label={t(`crops.${c}`)} value={a.crops[c].shelf_life_days} onChange={(v) => update((d) => void (d.crops[c].shelf_life_days = v ?? Number.NaN))} />
+              ))}
+            </div>
+          </details>
         </fieldset>
       </div>
       <fieldset className="rounded-xl border bg-white/60 p-4">
         <legend className="px-1 font-bold">{t('settings.demandTitle')}</legend>
         <p className="text-muted-foreground mb-3 text-sm">{t('settings.demandHint')}</p>
+        <label htmlFor="s-demand-crop" className="mb-3 flex max-w-sm flex-col gap-1.5 text-sm font-semibold">
+          {t('settings.demandCrop')}
+          <NativeSelect id="s-demand-crop" value={demandCrop} onChange={(e) => setDemandCrop(e.target.value as CropId)}>
+            {CROP_IDS.map((c) => (
+              <option key={c} value={c}>
+                {t(`crops.${c}`)}
+              </option>
+            ))}
+          </NativeSelect>
+        </label>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {CROP_IDS.flatMap((c) =>
-            MARKET_IDS.map((m) => (
-              <NumField
-                key={`${c}:${m}`}
-                id={`s-dm-${c}-${m}`}
-                allowEmpty
-                label={`${t(`crops.${c}`)} · ${t(`markets.${m}`)}`}
-                value={a.demand_qtl_per_day[`${c}:${m}`] ?? null}
-                onChange={(v) => update((d) => void (d.demand_qtl_per_day[`${c}:${m}`] = v))}
-              />
-            )),
-          )}
+          {MARKET_IDS.map((m) => (
+            <NumField
+              key={`${demandCrop}:${m}`}
+              id={`s-dm-${demandCrop}-${m}`}
+              allowEmpty
+              label={`${t(`crops.${demandCrop}`)} · ${t(`markets.${m}`)}`}
+              value={a.demand_qtl_per_day[`${demandCrop}:${m}`] ?? null}
+              onChange={(v) => update((d) => void (d.demand_qtl_per_day[`${demandCrop}:${m}`] = v))}
+            />
+          ))}
         </div>
       </fieldset>
       <fieldset className="rounded-xl border bg-white/60 p-4">

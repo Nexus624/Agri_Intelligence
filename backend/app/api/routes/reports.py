@@ -1,17 +1,18 @@
 import csv
 import io
 from datetime import UTC, datetime
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Response
 
+from app.core.catalog import CropEnum
 from app.core.config import Settings, get_settings
 from app.db.session import DbSession
 from app.services import datasets, engine
 
 router = APIRouter(prefix="/reports", tags=["Reports"])
 SettingsDep = Annotated[Settings, Depends(get_settings)]
-Crop = Annotated[Literal["tomato", "onion"], Query()]
+Crop = Annotated[CropEnum, Query()]
 
 
 def build_summary(db, settings, commodity: str) -> dict:

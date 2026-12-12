@@ -5,6 +5,7 @@ import { LanguageSwitcher } from '@/components/common/LanguageSwitcher'
 import { ModeSwitcher } from '@/components/common/ModeSwitcher'
 import { matchNavItem } from '@/config/navigation'
 import { BrandMark } from './BrandMark'
+import { WhatsNewButton } from './WhatsNewButton'
 
 export function Topbar() {
   const { t } = useTranslation()
@@ -24,6 +25,7 @@ export function Topbar() {
       </div>
       <div className="flex-1 lg:hidden" />
       <ModeSwitcher className="hidden md:inline-flex" />
+      <WhatsNewButton />
       <LanguageSwitcher />
       <ApiStatusIndicator compact className="sm:hidden" />
       <ApiStatusIndicator className="hidden border-l border-white/15 pl-4 sm:inline-flex" />

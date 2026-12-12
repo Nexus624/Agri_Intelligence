@@ -1,7 +1,7 @@
 /** Mirrors the backend analytics responses (backend/app/services/engine.py, api/routes/*). */
 import type { CropId, LocationId, MarketId } from '@/config/catalog'
 
-export type SourceType = 'observed' | 'synthetic'
+export type SourceType = 'observed' | 'synthetic' | 'government'
 
 export interface DatasetInfo {
   id: number
@@ -363,10 +363,72 @@ export interface Assumptions {
 }
 
 export interface Catalog {
-  crops: { id: CropId; name: string }[]
+  crops: { id: CropId; name: string; category: 'vegetable' | 'fruit'; shelf_life_days: number }[]
+  categories: { id: 'vegetable' | 'fruit'; label: string }[]
   locations: { id: LocationId; name: string; lat: number; lon: number; is_market: boolean }[]
   markets: MarketId[]
   road_km: Record<LocationId, Record<MarketId, number>>
+}
+
+export interface SyncRunInfo {
+  id: number
+  status: 'running' | 'success' | 'partial' | 'failed' | 'skipped'
+  trigger: 'auto' | 'manual'
+  source: string
+  started_at: string | null
+  finished_at: string | null
+  records_fetched: number
+  records_inserted: number
+  records_updated: number
+  records_skipped: number
+  message: string
+}
+
+export interface MarketDataStatus {
+  configured: boolean
+  ceda_configured: boolean
+  enabled: boolean
+  interval_hours: number
+  primary_source: string
+  label: string
+  last_run: SyncRunInfo | null
+  last_successful_run: SyncRunInfo | null
+  dataset: {
+    id: number
+    row_count: number
+    date_min: string | null
+    date_max: string | null
+    commodities: string[]
+    markets: string[]
+    is_active: boolean
+  } | null
+  data_age_days: number | null
+  stale: boolean
+  next_run_hint: string
+  limitation: string
+}
+
+export interface MarketDataProvider {
+  id: string
+  name: string
+  kind: string
+  fields: string[]
+  arrivals: boolean
+  configured: boolean
+  documentation: string
+  note: string
+}
+
+export interface AssistantReply {
+  intent: 'price' | 'forecast' | 'arrival' | 'supply' | 'best' | 'help'
+  question: string
+  answer: { key: string; params?: Record<string, string | number> }
+  facts: { label: string; value: string }[]
+  followUps: string[]
+  provenance: 'observed' | 'forecast'
+  navTo?: string
+  disclaimer?: string
+  dataset: DatasetInfo | null
 }
 
 export interface ReportSummary {

@@ -1,6 +1,7 @@
 import {
   BarChart3,
   Bell,
+  BookOpen,
   Database,
   FileText,
   FlaskConical,
@@ -30,6 +31,7 @@ export type NavKey =
   | 'reports'
   | 'dataManagement'
   | 'advanced'
+  | 'help'
   | 'settings'
 
 export interface NavItem {
@@ -53,6 +55,7 @@ export const NAV_ITEMS: NavItem[] = [
   { key: 'reports', path: '/reports', icon: FileText, group: 'tools' },
   { key: 'dataManagement', path: '/data', icon: Database, group: 'tools' },
   { key: 'advanced', path: '/advanced', icon: Microscope, group: 'tools' },
+  { key: 'help', path: '/help', icon: BookOpen, group: 'tools' },
   { key: 'settings', path: '/settings', icon: Settings, group: 'tools' },
 ]
 

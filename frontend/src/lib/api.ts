@@ -5,12 +5,15 @@ import type { CropId, MarketId } from '@/config/catalog'
 import type { ApiErrorBody, HealthResponse } from '@/types/api'
 import type {
   AnalyticsResponse,
+  AssistantReply,
   Assumptions,
   Catalog,
   CompareResponse,
   DatasetList,
   DatasetSummary,
   ForecastResponse,
+  MarketDataProvider,
+  MarketDataStatus,
   HistoryResponse,
   ImportOptions,
   IntelligenceResponse,
@@ -103,6 +106,14 @@ export const api = {
   analytics: (commodity: CropId) => get<AnalyticsResponse>('/analytics', { commodity }),
   report: (commodity: CropId) => get<ReportSummary>('/reports/summary', { commodity }),
   reportCsvUrl: (commodity: CropId) => `${env.apiBaseUrl}/reports/summary.csv?commodity=${commodity}`,
+
+  marketDataStatus: () => get<MarketDataStatus>('/market-data/status'),
+  marketDataProviders: () => get<{ providers: MarketDataProvider[] }>('/market-data/providers'),
+  refreshMarketData: async () =>
+    (await apiClient.post<{ status: string; message: string }>('/market-data/refresh')).data,
+
+  ask: async (body: { question: string; commodity?: CropId; market?: MarketId }) =>
+    (await apiClient.post<AssistantReply>('/assistant/ask', body)).data,
 
   settings: () => get<Assumptions>('/settings'),
   saveSettings: async (a: Assumptions) => (await apiClient.put<Assumptions>('/settings', a)).data,

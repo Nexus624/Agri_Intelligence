@@ -6,7 +6,15 @@ import type { Language } from '@/i18n'
  * Only words and dates are localised.
  */
 const NUMBER_LOCALE = 'en-IN'
-const DATE_LOCALE: Record<Language, string> = { en: 'en-IN', kn: 'kn-IN' }
+const DATE_LOCALE: Record<Language, string> = {
+  en: 'en-IN',
+  kn: 'kn-IN',
+  hi: 'hi-IN',
+  te: 'te-IN',
+  mr: 'mr-IN',
+  ta: 'ta-IN',
+  ml: 'ml-IN',
+}
 
 export function formatCurrency(value: number): string {
   return new Intl.NumberFormat(NUMBER_LOCALE, { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(value)

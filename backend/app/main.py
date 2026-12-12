@@ -4,6 +4,8 @@ Run locally:  uvicorn app.main:app --reload --port 8000
 Docs:         http://localhost:8000/docs
 """
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -12,6 +14,7 @@ from app.core.config import API_PREFIX, APP_NAME, APP_VERSION, Settings, get_set
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
 from app.schemas.common import ErrorResponse
+from app.services import scheduler
 
 DESCRIPTION = """
 Agricultural supply-demand mismatch and price-volatility prediction engine
@@ -29,10 +32,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level)
 
+    @asynccontextmanager
+    async def lifespan(_: FastAPI):
+        task = scheduler.start(settings)
+        try:
+            yield
+        finally:
+            if task is not None:
+                task.cancel()
+
     app = FastAPI(
         title=APP_NAME,
         version=APP_VERSION,
         description=DESCRIPTION,
+        lifespan=lifespan,
         responses={500: {"model": ErrorResponse, "description": "Unexpected server error"}},
     )
     app.add_middleware(

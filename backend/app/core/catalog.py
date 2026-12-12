@@ -1,11 +1,16 @@
 """Crops, markets and farmer locations the platform understands.
 
 Ids are stable, lowercase identifiers used in the database, the API and the frontend translation files.
-Aliases let the CSV importer recognise names as they appear in Agmarknet / eNAM exports.
-Coordinates are approximate town centres (used only for straight-line distance estimates).
+Aliases let the CSV importer and the government-data normaliser recognise names as they appear in
+Agmarknet / eNAM exports. Coordinates are approximate town centres (used only for straight-line
+distance estimates).
+
+The crop catalogue is the single source of truth on the server: add a Crop here (and the matching
+translation keys in frontend/src/locales/*.json) to support a new crop everywhere.
 """
 
 from dataclasses import dataclass, field
+from enum import StrEnum
 from math import asin, cos, radians, sin, sqrt
 
 
@@ -13,6 +18,7 @@ from math import asin, cos, radians, sin, sqrt
 class Crop:
     id: str
     name: str
+    category: str  # "vegetable" | "fruit"
     aliases: tuple[str, ...]
     # Days a harvested lot can wait before losing quality — used for wastage-risk rules (configurable).
     default_shelf_life_days: int
@@ -30,9 +36,97 @@ class Location:
     default_storage_capacity_qtl: float = 0.0
 
 
+VEGETABLE = "vegetable"
+FRUIT = "fruit"
+
 CROPS: tuple[Crop, ...] = (
-    Crop("tomato", "Tomato", ("tomato", "tomatoes", "tamatar", "tomato hybrid", "tomato local"), 7),
-    Crop("onion", "Onion", ("onion", "onions", "big onion", "onion red", "red onion", "pyaz"), 60),
+    # ---- Vegetables -----------------------------------------------------------------------
+    Crop(
+        "tomato", "Tomato", VEGETABLE, ("tomato", "tomatoes", "tamatar", "tomato hybrid", "tomato local"), 7
+    ),
+    Crop("onion", "Onion", VEGETABLE, ("onion", "onions", "big onion", "onion red", "red onion", "pyaz"), 60),
+    Crop("potato", "Potato", VEGETABLE, ("potato", "potatoes", "aloo", "alu"), 45),
+    Crop("brinjal", "Brinjal", VEGETABLE, ("brinjal", "egg plant", "eggplant", "baingan", "badane"), 7),
+    Crop(
+        "green_chilli",
+        "Green Chilli",
+        VEGETABLE,
+        ("green chilli", "green chilly", "chilli", "chilly", "chili", "mirchi", "menasinakai"),
+        10,
+    ),
+    Crop(
+        "capsicum",
+        "Capsicum",
+        VEGETABLE,
+        ("capsicum", "bell pepper", "shimla mirch", "green pepper", "dontakayi"),
+        12,
+    ),
+    Crop("cabbage", "Cabbage", VEGETABLE, ("cabbage", "patta gobhi", "kosu"), 20),
+    Crop("cauliflower", "Cauliflower", VEGETABLE, ("cauliflower", "gobi", "phool gobhi", "hookosu"), 10),
+    Crop("carrot", "Carrot", VEGETABLE, ("carrot", "gajar", "gajjari"), 21),
+    Crop("beetroot", "Beetroot", VEGETABLE, ("beetroot", "beet root", "chukandar", "beet"), 30),
+    Crop("beans", "Beans", VEGETABLE, ("beans", "french beans", "green beans", "bean", "hurigadale"), 7),
+    Crop(
+        "okra",
+        "Okra (Lady's Finger)",
+        VEGETABLE,
+        ("okra", "lady finger", "ladies finger", "bhindi", "bende"),
+        5,
+    ),
+    Crop("cucumber", "Cucumber", VEGETABLE, ("cucumber", "kheera", "southe"), 7),
+    Crop(
+        "bitter_gourd", "Bitter Gourd", VEGETABLE, ("bitter gourd", "bittergourd", "karela", "haagalakai"), 7
+    ),
+    Crop("bottle_gourd", "Bottle Gourd", VEGETABLE, ("bottle gourd", "lauki", "calabash", "sorekai"), 14),
+    Crop("ridge_gourd", "Ridge Gourd", VEGETABLE, ("ridge gourd", "turai", "heerekai"), 7),
+    Crop("pumpkin", "Pumpkin", VEGETABLE, ("pumpkin", "kaddu", "kumbalakai"), 30),
+    Crop("radish", "Radish", VEGETABLE, ("radish", "mooli", "mullangi"), 14),
+    Crop("green_peas", "Green Peas", VEGETABLE, ("green peas", "green pea", "peas", "matar", "batani"), 5),
+    Crop("drumstick", "Drumstick", VEGETABLE, ("drumstick", "moringa", "nuggekai"), 10),
+    Crop(
+        "sweet_potato",
+        "Sweet Potato",
+        VEGETABLE,
+        ("sweet potato", "sweetpotato", "shakarkandi", "genasu"),
+        30,
+    ),
+    Crop("spinach", "Spinach", VEGETABLE, ("spinach", "palak", "palakura", "soppu"), 3),
+    Crop(
+        "coriander_leaves",
+        "Coriander Leaves",
+        VEGETABLE,
+        ("coriander leaves", "coriander", "cilantro", "kothimbir", "kothimeera", "kottambari soppu"),
+        3,
+    ),
+    # ---- Fruits ---------------------------------------------------------------------------
+    Crop("mango", "Mango", FRUIT, ("mango", "mangoes", "aam", "mavina hannu"), 10),
+    Crop("banana", "Banana", FRUIT, ("banana", "bananas", "kela", "bale hannu"), 12),
+    Crop("grapes", "Grapes", FRUIT, ("grapes", "grape", "angoor", "drakshi"), 7),
+    Crop("pomegranate", "Pomegranate", FRUIT, ("pomegranate", "pomogranate", "anar", "dalimbe"), 30),
+    Crop("papaya", "Papaya", FRUIT, ("papaya", "papita", "parangi hannu"), 7),
+    Crop("guava", "Guava", FRUIT, ("guava", "amrud", "seebe hannu"), 7),
+    Crop(
+        "sapota",
+        "Sapota (Chikoo)",
+        FRUIT,
+        ("sapota", "sapotta", "chikoo", "chikoos", "chiku", "sapodilla"),
+        7,
+    ),
+    Crop("watermelon", "Watermelon", FRUIT, ("watermelon", "water melon", "tarbooj", "kallangadi hannu"), 14),
+    Crop(
+        "muskmelon",
+        "Muskmelon",
+        FRUIT,
+        ("muskmelon", "musk melon", "cantaloupe", "kharbooja", "karabuja"),
+        10,
+    ),
+    Crop("pineapple", "Pineapple", FRUIT, ("pineapple", "ananas", "ananasu"), 14),
+    Crop("orange", "Orange", FRUIT, ("orange", "oranges", "santra", "kittale"), 21),
+    Crop("sweet_lime", "Sweet Lime", FRUIT, ("sweet lime", "sweetlime", "mosambi", "mousambi", "batapi"), 21),
+    Crop("lemon", "Lemon", FRUIT, ("lemon", "lemons", "nimbu", "nimbe hannu"), 21),
+    Crop("jackfruit", "Jackfruit", FRUIT, ("jackfruit", "jack fruit", "kathal", "halasina hannu"), 7),
+    Crop("custard_apple", "Custard Apple", FRUIT, ("custard apple", "sitaphal", "sithaphala", "sharifa"), 5),
+    Crop("apple", "Apple", FRUIT, ("apple", "apples", "seb", "sevu"), 30),
 )
 
 LOCATIONS: tuple[Location, ...] = (
@@ -94,6 +188,10 @@ CROP_IDS = tuple(c.id for c in CROPS)
 MARKETS = tuple(loc for loc in LOCATIONS if loc.is_market)
 MARKET_IDS = tuple(m.id for m in MARKETS)
 LOCATION_IDS = tuple(loc.id for loc in LOCATIONS)
+
+# Deterministic enums keep OpenAPI documentation and FastAPI validation in sync with CROPS.
+CropEnum = StrEnum("CropEnum", {c.id: c.id for c in CROPS})
+MarketEnum = StrEnum("MarketEnum", {m: m for m in MARKET_IDS})
 
 _CROP_BY_ID = {c.id: c for c in CROPS}
 _LOC_BY_ID = {loc.id: loc for loc in LOCATIONS}

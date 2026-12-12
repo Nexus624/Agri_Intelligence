@@ -6,11 +6,35 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends
-from sqlalchemy import Engine, create_engine, event, text
+from sqlalchemy import Engine, create_engine, event, inspect, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import Settings, get_settings
 from app.db.models import Base
+
+# Columns added after the first release. create_all() creates new tables but never alters existing
+# ones, so these are added with a small idempotent migration (no Alembic dependency).
+_ADDED_COLUMNS: dict[str, dict[str, str]] = {
+    "observations": {
+        "source": "VARCHAR(40) DEFAULT 'csv'",
+        "state": "VARCHAR(60) DEFAULT 'Karnataka'",
+        "district": "VARCHAR(80)",
+    },
+}
+
+
+def _ensure_columns(engine: Engine) -> None:
+    inspector = inspect(engine)
+    tables = set(inspector.get_table_names())
+    with engine.begin() as conn:
+        for table, columns in _ADDED_COLUMNS.items():
+            if table not in tables:
+                continue
+            existing = {c["name"] for c in inspector.get_columns(table)}
+            for name, ddl in columns.items():
+                if name in existing:
+                    continue
+                conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
 
 
 @lru_cache(maxsize=8)
@@ -32,6 +56,7 @@ def _engine_for(url: str) -> Engine:
     else:
         engine = create_engine(url, pool_pre_ping=True, pool_size=5, max_overflow=5)
     Base.metadata.create_all(engine)
+    _ensure_columns(engine)
     return engine
 
 

@@ -17,3 +17,9 @@ services:
         sync: false   # e.g. https://agri-intelligence.vercel.app
       - key: DATABASE_URL
         sync: false   # Supabase Postgres connection string (contains the DB password - server only)
+      - key: DATA_GOV_API_KEY
+        sync: false   # free key from data.gov.in; leave unset to disable automatic sync
+      - key: MARKET_SYNC_INTERVAL_HOURS
+        value: 12
+      - key: SYNC_ADMIN_TOKEN
+        sync: false   # optional shared secret for the manual refresh endpoint

@@ -90,7 +90,7 @@ function Dashboard({ version, synthetic }: { version: number; synthetic: boolean
             )}
           </QueryView>
         </Section>
-        <AssistantPanel insights={insights} loading={intel.loading} />
+        <AssistantPanel insights={insights} loading={intel.loading} crop={crop} />
       </div>
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
         <Section icon={<Store className="size-5" />} title={t('home.best.title')} subtitle={t('home.best.subtitle')}>

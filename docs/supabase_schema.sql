@@ -36,6 +36,9 @@ CREATE TABLE observations (
 	min_price FLOAT, 
 	max_price FLOAT, 
 	arrival_qtl FLOAT, 
+	source VARCHAR(40) DEFAULT 'csv', 
+	state VARCHAR(60) DEFAULT 'Karnataka', 
+	district VARCHAR(80), 
 	price_imputed BOOLEAN NOT NULL, 
 	arrival_imputed BOOLEAN NOT NULL, 
 	PRIMARY KEY (id), 
@@ -45,8 +48,25 @@ CREATE TABLE observations (
 
 CREATE INDEX ix_obs_series ON observations (dataset_id, commodity, market, date);
 
+-- One row per automatic/manual government-data synchronisation attempt.
+CREATE TABLE sync_runs (
+	id SERIAL NOT NULL, 
+	started_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	finished_at TIMESTAMP WITH TIME ZONE, 
+	status VARCHAR(20) NOT NULL, 
+	trigger VARCHAR(20) NOT NULL, 
+	source VARCHAR(60) NOT NULL, 
+	records_fetched INTEGER NOT NULL, 
+	records_inserted INTEGER NOT NULL, 
+	records_updated INTEGER NOT NULL, 
+	records_skipped INTEGER NOT NULL, 
+	message TEXT NOT NULL, 
+	PRIMARY KEY (id)
+);
+
 -- The API connects with the database password server-side; keep Row Level Security ON so the
 -- public anon key (never used by this app) cannot read these tables.
 ALTER TABLE app_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE datasets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE observations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE sync_runs ENABLE ROW LEVEL SECURITY;

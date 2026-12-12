@@ -1,8 +1,66 @@
 /**
  * Stable identifiers shared with the backend (app/core/catalog.py). Never translated;
  * display names come from the locale files (`crops.<id>`, `markets.<id>`, `locations.<id>`).
+ *
+ * The crop catalogue is grouped into vegetables and fruits. Add a crop here, in the backend
+ * catalogue and in the locale files to make it available everywhere.
  */
-export const CROP_IDS = ['tomato', 'onion'] as const
+export const CROPS = [
+  { id: 'tomato', category: 'vegetable' },
+  { id: 'onion', category: 'vegetable' },
+  { id: 'potato', category: 'vegetable' },
+  { id: 'brinjal', category: 'vegetable' },
+  { id: 'green_chilli', category: 'vegetable' },
+  { id: 'capsicum', category: 'vegetable' },
+  { id: 'cabbage', category: 'vegetable' },
+  { id: 'cauliflower', category: 'vegetable' },
+  { id: 'carrot', category: 'vegetable' },
+  { id: 'beetroot', category: 'vegetable' },
+  { id: 'beans', category: 'vegetable' },
+  { id: 'okra', category: 'vegetable' },
+  { id: 'cucumber', category: 'vegetable' },
+  { id: 'bitter_gourd', category: 'vegetable' },
+  { id: 'bottle_gourd', category: 'vegetable' },
+  { id: 'ridge_gourd', category: 'vegetable' },
+  { id: 'pumpkin', category: 'vegetable' },
+  { id: 'radish', category: 'vegetable' },
+  { id: 'green_peas', category: 'vegetable' },
+  { id: 'drumstick', category: 'vegetable' },
+  { id: 'sweet_potato', category: 'vegetable' },
+  { id: 'spinach', category: 'vegetable' },
+  { id: 'coriander_leaves', category: 'vegetable' },
+  { id: 'mango', category: 'fruit' },
+  { id: 'banana', category: 'fruit' },
+  { id: 'grapes', category: 'fruit' },
+  { id: 'pomegranate', category: 'fruit' },
+  { id: 'papaya', category: 'fruit' },
+  { id: 'guava', category: 'fruit' },
+  { id: 'sapota', category: 'fruit' },
+  { id: 'watermelon', category: 'fruit' },
+  { id: 'muskmelon', category: 'fruit' },
+  { id: 'pineapple', category: 'fruit' },
+  { id: 'orange', category: 'fruit' },
+  { id: 'sweet_lime', category: 'fruit' },
+  { id: 'lemon', category: 'fruit' },
+  { id: 'jackfruit', category: 'fruit' },
+  { id: 'custard_apple', category: 'fruit' },
+  { id: 'apple', category: 'fruit' },
+] as const
+
+export type CropCategory = 'vegetable' | 'fruit'
+export type CropId = (typeof CROPS)[number]['id']
+export const CROP_IDS = CROPS.map((c) => c.id) as CropId[]
+
+export const CROP_CATEGORY: Record<CropId, CropCategory> = CROPS.reduce(
+  (acc, c) => ({ ...acc, [c.id]: c.category }),
+  {} as Record<CropId, CropCategory>,
+)
+
+export const CROPS_BY_CATEGORY: Record<CropCategory, CropId[]> = {
+  vegetable: CROPS.filter((c) => c.category === 'vegetable').map((c) => c.id),
+  fruit: CROPS.filter((c) => c.category === 'fruit').map((c) => c.id),
+}
+
 export const MARKET_IDS = ['hubballi', 'bengaluru', 'belagavi'] as const
 /** Where a farmer can start from: the three markets plus nearby towns. */
 export const LOCATION_IDS = [
@@ -18,7 +76,6 @@ export const LOCATION_IDS = [
   'chikkaballapur',
 ] as const
 
-export type CropId = (typeof CROP_IDS)[number]
 export type MarketId = (typeof MARKET_IDS)[number]
 export type LocationId = (typeof LOCATION_IDS)[number]
 

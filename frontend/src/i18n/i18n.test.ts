@@ -1,5 +1,10 @@
 import en from '@/locales/en.json'
+import hi from '@/locales/hi.json'
 import kn from '@/locales/kn.json'
+import ml from '@/locales/ml.json'
+import mr from '@/locales/mr.json'
+import ta from '@/locales/ta.json'
+import te from '@/locales/te.json'
 import i18n, { LANGUAGE_STORAGE_KEY, detectInitialLanguage, setLanguage } from '@/i18n'
 
 type Json = string | Json[] | { [k: string]: Json }
@@ -33,7 +38,7 @@ describe('translation files', () => {
     const allowedLatin = new Set(['app.name', 'language.en', 'common.notAvailable'])
     const kannada = /[ಀ-೿]/
     for (const [k, v] of Object.entries(fkn)) {
-      if (allowedLatin.has(k) || v.startsWith('array:')) continue
+      if (allowedLatin.has(k) || k.startsWith('language.') || v.startsWith('array:')) continue
       expect(kannada.test(v), `${k} = ${v}`).toBe(true)
     }
   })
@@ -50,8 +55,29 @@ describe('translation files', () => {
       (k) => kn.nav.items[k as keyof typeof kn.nav.items].label,
     )
     expect(navKn).toEqual(['ಮುಖಪುಟ', 'ನನ್ನ ಬೆಳೆಗಳು', 'ಮಾರುಕಟ್ಟೆ ಬೆಲೆಗಳು', 'ಬೆಲೆ ಮುನ್ಸೂಚನೆ', 'ಉತ್ತಮ ಮಾರುಕಟ್ಟೆ', 'ಎಚ್ಚರಿಕೆಗಳು', 'ವರದಿಗಳು', 'ಸೆಟ್ಟಿಂಗ್‌ಗಳು'])
-    expect(Object.keys(kn.nav.items)).toHaveLength(12)
+    expect(Object.keys(kn.nav.items)).toHaveLength(13)
     expect(en.app.tagline).toBe('SMART AGRICULTURE. SMARTER DECISIONS.')
+  })
+})
+
+describe('additional languages', () => {
+  const fen = Object.keys(flatten(en as Json))
+  const others = { hi, te, mr, ta, ml }
+
+  it('use only keys that exist in English (so nothing is orphaned)', () => {
+    for (const [code, file] of Object.entries(others)) {
+      for (const key of Object.keys(flatten(file as Json))) expect(fen, `${code}: ${key}`).toContain(key)
+    }
+  })
+
+  it('translate the navigation and every crop name', () => {
+    for (const [code, file] of Object.entries(others)) {
+      const f = file as typeof en
+      expect(Object.keys(f.nav.items), code).toHaveLength(13)
+      for (const crop of Object.keys(en.crops).filter((c) => !['searchPlaceholder', 'categoryFilter', 'allCategories', 'noMatches'].includes(c))) {
+        expect((f.crops as Record<string, string>)[crop], `${code}.${crop}`).toBeTruthy()
+      }
+    }
   })
 })
 
@@ -65,8 +91,10 @@ describe('language persistence', () => {
     expect(document.documentElement.lang).toBe('kn')
   })
 
-  it('ignores a corrupted stored value', () => {
+  it('ignores a corrupted stored value', async () => {
     window.localStorage.setItem(LANGUAGE_STORAGE_KEY, 'xx')
     expect(detectInitialLanguage()).toBe('en')
+    await setLanguage('hi')
+    expect(detectInitialLanguage()).toBe('hi')
   })
 })

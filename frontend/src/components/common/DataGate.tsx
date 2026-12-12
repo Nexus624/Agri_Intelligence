@@ -18,6 +18,7 @@ export function DataSourceBanner({ dataset, className }: { dataset: DatasetInfo;
   const { t, i18n } = useTranslation()
   const lang = i18n.language as Language
   const synthetic = dataset.source_type === 'synthetic'
+  const government = dataset.source_type === 'government'
   return (
     <div
       role="note"
@@ -32,7 +33,7 @@ export function DataSourceBanner({ dataset, className }: { dataset: DatasetInfo;
         {t('dataSource.label')}:
       </span>
       <span className={cn('rounded-md px-2 py-0.5 text-xs font-bold tracking-wide', synthetic ? 'bg-amber-500 text-white' : 'bg-white/15')}>
-        {synthetic ? t('dataSource.synthetic') : t('dataSource.observed')}
+        {synthetic ? t('dataSource.synthetic') : government ? t('dataSource.government') : t('dataSource.observed')}
       </span>
       <span className="font-medium">{dataset.name}</span>
       {dataset.date_min && dataset.date_max && (

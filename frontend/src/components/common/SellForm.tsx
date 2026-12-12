@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
-import { CROP_IDS, LOCATION_IDS, SELL_DAY_OPTIONS } from '@/config/catalog'
+import { CROPS_BY_CATEGORY, LOCATION_IDS, SELL_DAY_OPTIONS } from '@/config/catalog'
 import { findNavItem } from '@/config/navigation'
 import { loadPreferences, saveLastSellRequest } from '@/lib/preferences'
 import { sellRequestToParams, validateSellForm, type FieldError, type SellFormErrors, type SellFormInput, type SellRequest } from '@/lib/validation'
@@ -56,11 +56,20 @@ export function SellForm({ initial, onSubmitted }: { initial?: SellRequest; onSu
           {(aria) => (
             <NativeSelect {...aria} value={values.crop} onChange={(e) => update('crop')(e.target.value)}>
               <option value="">{t('sellForm.cropPlaceholder')}</option>
-              {CROP_IDS.map((c) => (
-                <option key={c} value={c}>
-                  {t(`crops.${c}`)}
-                </option>
-              ))}
+              <optgroup label={t('cropCategories.vegetable')}>
+                {CROPS_BY_CATEGORY.vegetable.map((c) => (
+                  <option key={c} value={c}>
+                    {t(`crops.${c}`)}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label={t('cropCategories.fruit')}>
+                {CROPS_BY_CATEGORY.fruit.map((c) => (
+                  <option key={c} value={c}>
+                    {t(`crops.${c}`)}
+                  </option>
+                ))}
+              </optgroup>
             </NativeSelect>
           )}
         </FormField>

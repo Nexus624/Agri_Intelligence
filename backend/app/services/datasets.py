@@ -179,15 +179,58 @@ def dataset_info(ds: Dataset) -> dict[str, Any]:
 # Synthetic demo data
 # ---------------------------------------------------------------------------------------------
 
-_BASE_ARRIVALS = {  # quintals/day, typical
-    ("tomato", "hubballi"): 900,
-    ("tomato", "bengaluru"): 4200,
-    ("tomato", "belagavi"): 700,
-    ("onion", "hubballi"): 1500,
-    ("onion", "bengaluru"): 6500,
-    ("onion", "belagavi"): 1100,
+# Crops included in the demonstration dataset. A smaller set keeps the demo fast: every crop needs
+# its own forecast, and the full catalogue has 39 crops. Real data is added by CSV or automatic sync.
+SYNTHETIC_CROPS = ("tomato", "onion", "potato", "green_chilli", "cabbage", "mango", "banana", "grapes")
+
+# Typical demonstration price, ₹ per quintal. Only used by the clearly-labelled synthetic generator.
+_BASE_PRICE = {
+    "tomato": 1600.0,
+    "onion": 2100.0,
+    "potato": 1800.0,
+    "brinjal": 1900.0,
+    "green_chilli": 3200.0,
+    "capsicum": 3400.0,
+    "cabbage": 1200.0,
+    "cauliflower": 1600.0,
+    "carrot": 2200.0,
+    "beetroot": 2300.0,
+    "beans": 3600.0,
+    "okra": 2800.0,
+    "cucumber": 1400.0,
+    "bitter_gourd": 2600.0,
+    "bottle_gourd": 1500.0,
+    "ridge_gourd": 2400.0,
+    "pumpkin": 1300.0,
+    "radish": 1400.0,
+    "green_peas": 4200.0,
+    "drumstick": 3000.0,
+    "sweet_potato": 2000.0,
+    "spinach": 1500.0,
+    "coriander_leaves": 2500.0,
+    "mango": 5500.0,
+    "banana": 1800.0,
+    "grapes": 6200.0,
+    "pomegranate": 7000.0,
+    "papaya": 1700.0,
+    "guava": 2600.0,
+    "sapota": 3000.0,
+    "watermelon": 1100.0,
+    "muskmelon": 1600.0,
+    "pineapple": 2800.0,
+    "orange": 3800.0,
+    "sweet_lime": 3500.0,
+    "lemon": 4000.0,
+    "jackfruit": 1500.0,
+    "custard_apple": 4500.0,
+    "apple": 8000.0,
 }
-_BASE_PRICE = {"tomato": 1600.0, "onion": 2100.0}  # ₹/quintal
+# Daily arrivals in quintals at each market, derived from price so cheaper crops arrive in larger lots.
+_BASE_ARRIVALS = {
+    (c, m): round(2_500_000 / _BASE_PRICE[c] * p)
+    for c in CROP_IDS
+    for m, p in (("hubballi", 1.0), ("bengaluru", 3.2), ("belagavi", 0.8))
+}
 _MARKET_PREMIUM = {"hubballi": 1.0, "bengaluru": 1.06, "belagavi": 0.96}
 _SEASON_PEAK_DOY = {"tomato": 20, "onion": 100}  # day-of-year with the most arrivals
 
@@ -205,8 +248,9 @@ def generate_synthetic(days: int = 540, end: date | None = None, seed: int = 202
     doy = dates.day_of_year.to_numpy()
     dow = dates.day_of_week.to_numpy()
     rows = []
-    for crop in CROP_IDS:
-        season = np.cos(2 * np.pi * (doy - _SEASON_PEAK_DOY[crop]) / 365.25)
+    for crop in SYNTHETIC_CROPS:
+        peak = _SEASON_PEAK_DOY.get(crop, 20 + (sum(map(ord, crop)) * 7) % 330)
+        season = np.cos(2 * np.pi * (doy - peak) / 365.25)
         common_shock = np.zeros(days)
         for t in range(1, days):
             common_shock[t] = 0.92 * common_shock[t - 1] + rng.normal(0, 0.035)

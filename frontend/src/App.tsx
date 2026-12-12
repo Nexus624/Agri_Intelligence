@@ -10,6 +10,7 @@ import { AdvancedPage } from '@/pages/AdvancedPage'
 import { AlertsPage } from '@/pages/AlertsPage'
 import { BestMarketPage } from '@/pages/BestMarketPage'
 import { DataManagementPage } from '@/pages/DataManagementPage'
+import { HelpPage } from '@/pages/HelpPage'
 import { HomePage } from '@/pages/HomePage'
 import { MarketPricesPage } from '@/pages/MarketPricesPage'
 import { MyCropsPage } from '@/pages/MyCropsPage'
@@ -34,6 +35,7 @@ const PAGES: Record<NavKey, () => JSX.Element> = {
   reports: ReportsPage,
   dataManagement: DataManagementPage,
   advanced: AdvancedPage,
+  help: HelpPage,
   settings: SettingsPage,
 }
 

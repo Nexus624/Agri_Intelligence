@@ -1,21 +1,45 @@
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import en from '@/locales/en.json'
+import hi from '@/locales/hi.json'
 import kn from '@/locales/kn.json'
+import ml from '@/locales/ml.json'
+import mr from '@/locales/mr.json'
+import ta from '@/locales/ta.json'
+import te from '@/locales/te.json'
 
 /**
- * Central i18n setup. All UI text lives in src/locales/{en,kn}.json — components
- * call `t('some.key')` and never hard-code strings. Switching language re-renders
- * every component using `useTranslation()` instantly, without a page reload.
+ * Central i18n setup. All UI text lives in src/locales/*.json — components call
+ * `t('some.key')` and never hard-code strings. Switching language re-renders every
+ * component using `useTranslation()` instantly, without a page reload.
+ *
+ * A key missing from a language file falls back to English (fallbackLng), so an incomplete
+ * translation never shows a raw key.
  */
-export const SUPPORTED_LANGUAGES = ['en', 'kn'] as const
+export const SUPPORTED_LANGUAGES = ['en', 'kn', 'hi', 'te', 'mr', 'ta', 'ml'] as const
 export type Language = (typeof SUPPORTED_LANGUAGES)[number]
 export const LANGUAGE_STORAGE_KEY = 'agri-intelligence.language'
 
 export const resources = {
   en: { translation: en },
   kn: { translation: kn },
+  hi: { translation: hi },
+  te: { translation: te },
+  mr: { translation: mr },
+  ta: { translation: ta },
+  ml: { translation: ml },
 } as const
+
+/** Each language is written in its own script so a farmer can always find it. */
+export const LANGUAGE_NAMES: Record<Language, string> = {
+  en: 'English',
+  kn: 'ಕನ್ನಡ',
+  hi: 'हिन्दी',
+  te: 'తెలుగు',
+  mr: 'मराठी',
+  ta: 'தமிழ்',
+  ml: 'മലയാളം',
+}
 
 export function isLanguage(value: unknown): value is Language {
   return typeof value === 'string' && (SUPPORTED_LANGUAGES as readonly string[]).includes(value)

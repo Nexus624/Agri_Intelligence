@@ -10,6 +10,7 @@ import { MarketPriceCard, toMarketPrice } from '@/components/common/MarketPriceC
 import { PageHeader } from '@/components/common/PageHeader'
 import { QueryView } from '@/components/common/QueryView'
 import { Section } from '@/components/common/Section'
+import { ShareButton } from '@/components/common/ShareButton'
 import { Segmented } from '@/components/ui/segmented'
 import { Table, Td, Th, num } from '@/components/ui/table'
 import type { CropId } from '@/config/catalog'
@@ -51,6 +52,12 @@ function Content({ version, synthetic }: { version: number; synthetic: boolean }
               {d.prices.map((p) => (
                 <MarketPriceCard key={p.market} data={toMarketPrice(p, synthetic)} />
               ))}
+              {d.prices.length > 0 && (
+                <div className="sm:col-span-2 xl:col-span-3">
+                  <ShareButton crop={crop} prices={d.prices} />
+                </div>
+              )}
+              {d.prices.length === 0 && <p className="text-muted-foreground">{t('marketPrices.noData')}</p>}
             </div>
           )}
         </QueryView>

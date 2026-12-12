@@ -40,7 +40,7 @@ def test_invalid_rows_are_rejected_with_line_numbers_not_modified():
     res = ingest(
         csv(
             "Tomato,Hubballi,2025-03-01,1200,50",  # line 2 ok
-            "Potato,Hubballi,2025-03-01,900,40",  # line 3 unsupported crop
+            "Rice,Hubballi,2025-03-01,900,40",  # line 3 unsupported crop (not in the catalogue)
             "Tomato,Mysuru,2025-03-01,900,40",  # line 4 unsupported market
             "Tomato,Hubballi,31/02/2025,900,40",  # line 5 invalid date
             "Tomato,Hubballi,2025-03-03,abc,40",  # line 6 not a number

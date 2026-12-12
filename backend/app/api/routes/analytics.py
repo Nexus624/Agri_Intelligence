@@ -1,19 +1,27 @@
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
-from app.core.catalog import CROPS, LOCATION_IDS, LOCATIONS, MARKET_IDS, straight_line_km
+from app.core.catalog import (
+    CROPS,
+    LOCATION_IDS,
+    LOCATIONS,
+    MARKET_IDS,
+    CropEnum,
+    MarketEnum,
+    straight_line_km,
+)
 from app.core.config import Settings, get_settings
-from app.core.errors import ValidationFailedError
+from app.core.errors import InsufficientDataError, ValidationFailedError
 from app.db.session import DbSession
 from app.schemas.settings import Assumptions
-from app.services import datasets, engine, settings_service
+from app.services import assistant, datasets, engine, settings_service
 
 router = APIRouter(tags=["Analytics"])
 SettingsDep = Annotated[Settings, Depends(get_settings)]
-Crop = Annotated[Literal["tomato", "onion"], Query()]
-Market = Annotated[Literal["hubballi", "bengaluru", "belagavi"], Query()]
+Crop = Annotated[CropEnum, Query()]
+Market = Annotated[MarketEnum, Query()]
 
 
 def _ctx(db):
@@ -25,7 +33,19 @@ def _ctx(db):
 def catalog(db: DbSession):
     a = settings_service.load_assumptions(db)
     return {
-        "crops": [{"id": c.id, "name": c.name} for c in CROPS],
+        "crops": [
+            {
+                "id": c.id,
+                "name": c.name,
+                "category": c.category,
+                "shelf_life_days": c.default_shelf_life_days,
+            }
+            for c in CROPS
+        ],
+        "categories": [
+            {"id": "vegetable", "label": "Vegetables"},
+            {"id": "fruit", "label": "Fruits"},
+        ],
         "locations": [
             {"id": loc.id, "name": loc.name, "lat": loc.lat, "lon": loc.lon, "is_market": loc.is_market}
             for loc in LOCATIONS
@@ -107,7 +127,7 @@ def intelligence(db: DbSession, settings: SettingsDep, commodity: Crop | None = 
 
 
 class RecommendationRequest(BaseModel):
-    commodity: Literal["tomato", "onion"]
+    commodity: CropEnum
     quantity_qtl: float = Field(gt=0, le=10_000)
     origin: str
     sell_in_days: int = Field(0, ge=0, le=14)
@@ -138,7 +158,7 @@ def recommend(body: RecommendationRequest, db: DbSession, settings: SettingsDep)
 
 
 class SimulationRequest(BaseModel):
-    commodity: Literal["tomato", "onion"]
+    commodity: CropEnum
     arrival_change_pct: float = Field(0, ge=-90, le=300)
     demand_change_pct: float = Field(0, ge=-90, le=300)
     storage_change_pct: float = Field(0, ge=-100, le=500)
@@ -177,6 +197,32 @@ def simulate(body: SimulationRequest, db: DbSession, settings: SettingsDep):
 def analytics(db: DbSession, settings: SettingsDep, commodity: Crop):
     ds, a, info = _ctx(db)
     return {"dataset": info, **engine.analytics(db, settings, ds, a, commodity)}
+
+
+class AskRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=500)
+    commodity: CropEnum | None = None
+    market: MarketEnum | None = None
+
+
+@router.post("/assistant/ask", summary="Rule-based farmer assistant using the active dataset")
+def ask(body: AskRequest, db: DbSession, settings: SettingsDep):
+    a = settings_service.load_assumptions(db)
+    try:
+        ds = datasets.require_active(db)
+    except InsufficientDataError:  # no active dataset is a valid state for the assistant
+        ds = None
+    result = assistant.answer(
+        db,
+        settings,
+        a,
+        ds,
+        body.question,
+        commodity=str(body.commodity) if body.commodity else None,
+        market=str(body.market) if body.market else None,
+    )
+    result["dataset"] = None if ds is None else datasets.dataset_info(ds)
+    return result
 
 
 @router.get("/settings", summary="Configurable assumptions and detection rules")

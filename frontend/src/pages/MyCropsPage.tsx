@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react'
-import { Check, CheckCircle2, Lock, Save, Tag } from 'lucide-react'
+import { useMemo, useState, type FormEvent } from 'react'
+import { Check, CheckCircle2, Lock, Save, Search, Tag } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { CropIcon } from '@/components/common/CropIcon'
 import { PageHeader } from '@/components/common/PageHeader'
@@ -14,7 +14,8 @@ import { QueryView } from '@/components/common/QueryView'
 import { Section } from '@/components/common/Section'
 import { useApiQuery } from '@/hooks/useApiQuery'
 import { api } from '@/lib/api'
-import { CROP_IDS, LOCATION_IDS, isLocationId, type CropId } from '@/config/catalog'
+import { CROPS_BY_CATEGORY, LOCATION_IDS, isLocationId, type CropCategory, type CropId } from '@/config/catalog'
+import { Segmented } from '@/components/ui/segmented'
 import { loadPreferences, savePreferences } from '@/lib/preferences'
 import { parseQuantity, validateQuantity, type FieldError } from '@/lib/validation'
 import { cn } from '@/lib/utils'
@@ -28,11 +29,51 @@ export function MyCropsPage() {
   const [market, setMarket] = useState<string>(initial.homeMarket ?? '')
   const [errors, setErrors] = useState<{ crops?: FieldError; quantity?: FieldError }>({})
   const [saved, setSaved] = useState(false)
+  const [query, setQuery] = useState('')
+  const [category, setCategory] = useState<CropCategory | 'all'>('all')
 
   const toggle = (c: CropId) => {
     setSaved(false)
     setErrors((e) => ({ ...e, crops: undefined }))
     setCrops((cur) => (cur.includes(c) ? cur.filter((x) => x !== c) : [...cur, c]))
+  }
+
+  const matches = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return (['vegetable', 'fruit'] as CropCategory[])
+      .filter((cat) => category === 'all' || cat === category)
+      .map((cat) => ({
+        cat,
+        ids: CROPS_BY_CATEGORY[cat].filter(
+          (id) => !q || t(`crops.${id}`).toLowerCase().includes(q) || id.includes(q),
+        ),
+      }))
+  }, [query, category, t])
+
+  const renderCrop = (c: CropId) => {
+    const on = crops.includes(c)
+    return (
+      <button
+        key={c}
+        type="button"
+        aria-pressed={on}
+        onClick={() => toggle(c)}
+        className={cn(
+          'flex min-h-20 items-center gap-4 rounded-2xl border-2 bg-white/70 p-4 text-left transition-all outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+          on ? 'border-primary bg-secondary shadow-md' : 'hover:border-primary/40 border-transparent',
+        )}
+      >
+        <CropIcon crop={c} className="size-12" />
+        <span className="flex-1 text-lg font-semibold">{t(`crops.${c}`)}</span>
+        <span
+          className={cn('flex size-7 items-center justify-center rounded-full border-2', on ? 'bg-primary border-primary text-white' : 'border-input')}
+          aria-hidden
+        >
+          {on && <Check className="size-4" />}
+        </span>
+        {on && <span className="sr-only">{t('myCrops.selected')}</span>}
+      </button>
+    )
   }
 
   const onSubmit = (e: FormEvent) => {
@@ -65,33 +106,43 @@ export function MyCropsPage() {
               <p id="crops-hint" className="text-muted-foreground mt-1 text-sm">
                 {t('myCrops.chooseHint')}
               </p>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {CROP_IDS.map((c) => {
-                  const on = crops.includes(c)
-                  return (
-                    <button
-                      key={c}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => toggle(c)}
-                      className={cn(
-                        'flex min-h-20 items-center gap-4 rounded-2xl border-2 bg-white/70 p-4 text-left transition-all outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
-                        on ? 'border-primary bg-secondary shadow-md' : 'hover:border-primary/40 border-transparent',
-                      )}
-                    >
-                      <CropIcon crop={c} className="size-12" />
-                      <span className="flex-1 text-lg font-semibold">{t(`crops.${c}`)}</span>
-                      <span
-                        className={cn('flex size-7 items-center justify-center rounded-full border-2', on ? 'bg-primary border-primary text-white' : 'border-input')}
-                        aria-hidden
-                      >
-                        {on && <Check className="size-4" />}
-                      </span>
-                      {on && <span className="sr-only">{t('myCrops.selected')}</span>}
-                    </button>
-                  )
-                })}
+              <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+                <div className="relative sm:max-w-xs">
+                  <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" aria-hidden />
+                  <Input
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={t('crops.searchPlaceholder')}
+                    aria-label={t('crops.searchPlaceholder')}
+                    className="pl-9"
+                  />
+                </div>
+                <Segmented
+                  label={t('crops.categoryFilter')}
+                  value={category}
+                  onChange={setCategory}
+                  size="sm"
+                  options={[
+                    { value: 'all', label: t('crops.allCategories') },
+                    { value: 'vegetable', label: t('cropCategories.vegetable') },
+                    { value: 'fruit', label: t('cropCategories.fruit') },
+                  ]}
+                />
               </div>
+              {matches.every((g) => g.ids.length === 0) ? (
+                <p className="text-muted-foreground mt-3">{t('crops.noMatches')}</p>
+              ) : (
+                matches.map(({ cat, ids }) =>
+                  ids.length ? (
+                    <div key={cat} className="mt-4">
+                      <h3 className="text-muted-foreground mb-2 text-sm font-bold tracking-wide uppercase">
+                        {t(`cropCategories.${cat}`)} ({ids.length})
+                      </h3>
+                      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{ids.map(renderCrop)}</div>
+                    </div>
+                  ) : null,
+                )
+              )}
               {errors.crops && (
                 <p id="crops-error" role="alert" className="text-destructive mt-2 text-sm font-medium">
                   {t(errors.crops.key)}
