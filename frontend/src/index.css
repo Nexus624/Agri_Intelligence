@@ -1,0 +1,169 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * AGRI INTELLIGENCE design system — "Sunlit glass over Karnataka fields".
+ *
+ * Layers (back → front):
+ *   1. Landscape illustration (fixed) under a deep forest-green overlay.
+ *   2. Page-level text sits directly on that dark layer → white / off-white.
+ *   3. Content lives on light frosted-glass panels (.glass) → charcoal text,
+ *      high contrast, safe for charts and tables (no busy art behind them).
+ *   4. Navigation chrome uses dark glass (.glass-dark).
+ *
+ * Data-provenance colours are tokens so every chart/table uses the same meaning:
+ *   observed → slate · forecast → emerald · simulated → amber · synthetic → violet
+ */
+:root {
+  --radius: 0.875rem;
+
+  /* page layer (dark) */
+  --background: oklch(0.24 0.055 155);
+  --foreground: oklch(0.98 0.01 120);
+
+  /* glass content panels (light) */
+  --card: oklch(0.99 0.006 120 / 0.9);
+  --card-foreground: oklch(0.24 0.02 160);
+  --popover: oklch(0.995 0.004 120);
+  --popover-foreground: oklch(0.24 0.02 160);
+
+  --primary: oklch(0.55 0.15 152); /* emerald */
+  --primary-foreground: oklch(0.99 0.01 150);
+  --secondary: oklch(0.94 0.035 145);
+  --secondary-foreground: oklch(0.32 0.08 152);
+  --muted: oklch(0.95 0.012 130);
+  --muted-foreground: oklch(0.45 0.025 160);
+  --accent: oklch(0.93 0.045 145);
+  --accent-foreground: oklch(0.3 0.08 152);
+  --destructive: oklch(0.56 0.2 27);
+  --border: oklch(0.88 0.02 140);
+  --input: oklch(0.82 0.03 145);
+  --ring: oklch(0.62 0.15 152);
+
+  --sun: oklch(0.85 0.15 85); /* warm sunlight accent — use sparingly */
+  --sun-foreground: oklch(0.3 0.06 70);
+  --success: oklch(0.6 0.15 150);
+  --warning: oklch(0.78 0.15 75);
+  --info: oklch(0.6 0.12 240);
+
+  --data-observed: oklch(0.42 0.03 250);
+  --data-forecast: oklch(0.58 0.15 150);
+  --data-simulated: oklch(0.72 0.16 65);
+  --data-synthetic: oklch(0.52 0.18 300);
+
+  /* navigation chrome (dark glass) */
+  --sidebar: oklch(0.2 0.05 155 / 0.72);
+  --sidebar-foreground: oklch(0.93 0.03 150);
+  --sidebar-muted: oklch(0.75 0.05 150);
+  --sidebar-primary: oklch(0.83 0.16 148);
+  --sidebar-primary-foreground: oklch(0.2 0.05 155);
+  --sidebar-accent: oklch(1 0 0 / 0.1);
+  --sidebar-accent-foreground: oklch(0.99 0.01 150);
+  --sidebar-border: oklch(1 0 0 / 0.1);
+
+  --shadow-glass: 0 10px 40px -12px oklch(0.15 0.05 155 / 0.55), 0 2px 6px -2px oklch(0.15 0.05 155 / 0.25);
+}
+
+@theme inline {
+  /* Inter for Latin text; Kannada glyphs fall through to Noto Sans Kannada (bundled),
+     then to Windows' Nirmala UI / Tunga and Android's system Kannada font. */
+  --font-sans: "Inter Variable", "Noto Sans Kannada Variable", "Noto Sans Kannada", "Nirmala UI", "Tunga",
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 3px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 6px);
+  --radius-2xl: calc(var(--radius) + 12px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sun: var(--sun);
+  --color-sun-foreground: var(--sun-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-data-observed: var(--data-observed);
+  --color-data-forecast: var(--data-forecast);
+  --color-data-simulated: var(--data-simulated);
+  --color-data-synthetic: var(--data-synthetic);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+}
+
+/* Light frosted glass for content. Opaque enough that text never fights the art. */
+@utility glass {
+  background-color: var(--card);
+  color: var(--card-foreground);
+  border: 1px solid oklch(1 0 0 / 0.6);
+  box-shadow: var(--shadow-glass);
+  backdrop-filter: blur(18px) saturate(1.35);
+  -webkit-backdrop-filter: blur(18px) saturate(1.35);
+}
+
+/* Dark glass for navigation and overlays on the landscape. */
+@utility glass-dark {
+  background-color: var(--sidebar);
+  color: var(--sidebar-foreground);
+  border-color: var(--sidebar-border);
+  backdrop-filter: blur(20px) saturate(1.3);
+  -webkit-backdrop-filter: blur(20px) saturate(1.3);
+}
+
+@layer base {
+  /* Grid items may shrink below their content (wide tables scroll instead of widening the page). */
+  .grid > * {
+    min-width: 0;
+  }
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    /* 17px base: larger, easier-to-read text for farmers on phones */
+    font-size: 106.25%;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+  /* Kannada script has tall vowel signs — give lines more room so nothing clips. */
+  :lang(kn) body {
+    line-height: 1.65;
+  }
+  :lang(kn) h1,
+  :lang(kn) h2,
+  :lang(kn) h3 {
+    line-height: 1.4;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="AGRI INTELLIGENCE" >
+<title>AGRI INTELLIGENCE</title>
+<defs><linearGradient id="fv-bg" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0" stop-color="#0b3b2c"/><stop offset="1" stop-color="#022c22"/></linearGradient></defs>
+<rect width="128" height="128" rx="30" fill="url(#fv-bg)"/>
+<g transform="translate(6 6) scale(1.16)">
+<defs>
+  <linearGradient id="fv-leaf" x1="0" y1="1" x2="1" y2="0">
+    <stop offset="0" stop-color="#064e3b"/>
+    <stop offset=".55" stop-color="#059669"/>
+    <stop offset="1" stop-color="#10b981"/>
+  </linearGradient>
+</defs>
+<!-- leaf -->
+<path d="M14 88 C6 52 26 14 88 10 C92 62 62 94 14 88 Z" fill="url(#fv-leaf)"/>
+<!-- network veins -->
+<g stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity=".9" fill="none">
+  <path d="M36 66 L27 47"/><path d="M48 54 L45 33"/><path d="M47 55 L66 63"/>
+  <path d="M27 47 L45 33"/><path d="M45 33 L60 24" opacity=".7"/>
+</g>
+<!-- growth arrow (midrib) -->
+<path d="M22 80 L70 32" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round"/>
+<path d="M79 23 L58 28 L74 44 Z" fill="#ffffff" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+<!-- data nodes -->
+<g fill="#064e3b" stroke="#ffffff" stroke-width="2.6">
+  <circle cx="27" cy="47" r="4.6"/><circle cx="45" cy="33" r="4.6"/>
+  <circle cx="66" cy="63" r="4.6"/><circle cx="60" cy="24" r="3.4"/>
+</g>
+</g>
+</svg>
